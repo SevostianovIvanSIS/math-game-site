@@ -17,7 +17,7 @@
     ['lcm','Наименьшее общее кратное','⏱️','Находи НОК и предсказывай, когда совпадут вспышки',5,5],
     ['fraction_ops','Действия с дробями','🥧','Сравнение, сокращение и четыре действия',3,5],
     ['unlike_fractions','Дроби с разными знаменателями','🧩','Найди общий знаменатель, чтобы сложить или вычесть дроби',5,5],
-    ['mixed_numbers','Смешанные числа','🍰','Складывай и вычитай целые и дробные части',5,5],
+    ['mixed_numbers','Смешанные числа','🍰','Складывай, вычитай, умножай и дели смешанные числа',5,5],
     ['equations','Уравнения','⚖️','Найди x и проверь подстановкой',2,5],
     ['average','Среднее арифметическое','⚖️','Сумма, количество и пропущенное число',4,5],
     ['logic','Математическая мастерская','🧠','Закономерности, логика и комбинаторика',2,5],
@@ -329,6 +329,37 @@
     const g=gcd(n,d); n/=g; d/=g;
     return d===1?String(n):`${n}/${d}`;
   };
+  function mixedAnswer(numerator, denominator) {
+    const whole = Math.floor(numerator / denominator);
+    const remainder = numerator % denominator;
+    if (!remainder) return String(whole);
+    const part = fraction(remainder, denominator);
+    return whole ? `${whole} ${part}` : part;
+  }
+
+  function mixedProductOrQuotient(op) {
+    const leftWhole = rand(1, 3), rightWhole = rand(1, 3);
+    const leftDen = rand(2, 6), rightDen = rand(2, 6);
+    const leftPart = rand(1, leftDen - 1), rightPart = rand(1, rightDen - 1);
+    const left = `${leftWhole} ${leftPart}/${leftDen}`, right = `${rightWhole} ${rightPart}/${rightDen}`;
+    const leftNum = leftWhole * leftDen + leftPart, rightNum = rightWhole * rightDen + rightPart;
+    const divide = op === '÷';
+    const factorNum = divide ? rightDen : rightNum;
+    const factorDen = divide ? rightNum : rightDen;
+    const numerator = leftNum * factorNum, denominator = leftDen * factorDen;
+    const answer = mixedAnswer(numerator, denominator);
+    const hint = divide
+      ? 'Переведи оба числа в неправильные дроби. Переверни вторую дробь и умножь на неё первую.'
+      : 'Переведи оба числа в неправильные дроби. Перемножь числители, затем знаменатели.';
+    const conversion = `${left} = (${leftWhole} × ${leftDen} + ${leftPart})/${leftDen} = ${leftNum}/${leftDen}. ${right} = (${rightWhole} × ${rightDen} + ${rightPart})/${rightDen} = ${rightNum}/${rightDen}.`;
+    const reciprocal = divide ? ` Деление на ${rightNum}/${rightDen} заменяем умножением на ${factorNum}/${factorDen}.` : '';
+    const product = `${leftNum}/${leftDen} × ${factorNum}/${factorDen} = ${numerator}/${denominator}`;
+    const result = answer === `${numerator}/${denominator}` ? product : `${product} = ${answer}`;
+    return math(`mixed_${leftWhole}_${leftPart}_${leftDen}_${op}_${rightWhole}_${rightPart}_${rightDen}`,
+      `Вычисли: ${left} ${op} ${right}`, answer, `${conversion}${reciprocal} ${result}.`, hint, 5,
+      {fraction:true, inputmode:'text', placeholder:'Например, 2 1/3'});
+  }
+
   const generators = {
     fraction_ops(grade=5) {
       const kind=rand(0,grade>=5?7:grade>=4?3:1);
@@ -399,30 +430,23 @@
         {fraction:true, inputmode:'text', placeholder:'Например, 5/6'});
     },
     mixed_numbers() {
+      const op = ['+', '−', '×', '÷'][rand(0, 3)];
+      if (op === '×' || op === '÷') return mixedProductOrQuotient(op);
       const d = rand(3, 10), a = rand(1, d - 1), b = rand(1, d - 1);
-      const subtract = rand(0, 1) === 1;
+      const subtract = op === '−';
       const left = rand(2, 8), right = rand(1, subtract ? left - 1 : 6);
-      const op = subtract ? '−' : '+';
-      let whole = subtract ? left - right : left + right;
-      let numerator = subtract ? a - b : a + b;
+      const whole = subtract ? left - right : left + right;
+      const numerator = subtract ? a - b : a + b;
       let steps;
       if (numerator < 0) {
         steps = `Займи единицу у целой части числа ${left} ${a}/${d}. Останется ${left-1} цел., а к ${a}/${d} прибавится ${d}/${d}. Теперь вычти целые части: ${left-1} − ${right} = ${whole-1}. Дробная часть: ${a+d}/${d} − ${b}/${d} = ${numerator+d}/${d}.`;
-        whole--;
-        numerator += d;
       } else {
         steps = `Целые части: ${left} ${op} ${right} = ${whole}. Дробные части: ${a}/${d} ${op} ${b}/${d} = ${numerator}/${d}.`;
         if (numerator >= d) {
           steps += ` Из ${numerator}/${d} выдели ещё одну целую: останется ${numerator-d}/${d}, а целая часть станет ${whole+1}.`;
-          whole++;
-          numerator -= d;
         }
       }
-      let answer = String(whole);
-      if (numerator > 0) {
-        const remainder = fraction(numerator, d);
-        answer = whole > 0 ? `${whole} ${remainder}` : remainder;
-      }
+      const answer = mixedAnswer(whole * d + numerator, d);
       const question = `Вычисли: ${left} ${a}/${d} ${op} ${right} ${b}/${d}`;
       const hint = subtract
         ? `Вычитай целые и дробные части отдельно. Если первой дробной части мало, представь одну целую как ${d}/${d} и прибавь её к дробной части.`
