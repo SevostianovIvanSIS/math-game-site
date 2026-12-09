@@ -324,6 +324,20 @@
   const math = (id,q,a,e,h,g,extra={})=>({id,question:q,correctAnswer:a,explanation:e,hint:h,grade:g,type:'input',inputmode:'decimal',pace:'long',...extra});
   const gcd = (a, b) => b ? gcd(b, a % b) : a;
   const lcm = (a, b) => a / gcd(a, b) * b;
+  const unlikePairs = [[2,3],[3,4],[3,5],[3,6],[4,5],[4,6],[4,12],[5,10],[6,8],[6,9],[8,12]];
+  function unlikeDenominators() {
+    const [a, b] = unlikePairs[rand(0, unlikePairs.length - 1)];
+    return rand(0, 1) ? [b, a] : [a, b];
+  }
+
+  function reducedNumerator(denominator) {
+    const choices = [];
+    for (let n = 1; n < denominator; n++) {
+      if (gcd(n, denominator) === 1) choices.push(n);
+    }
+    return choices[rand(0, choices.length - 1)];
+  }
+
   // Каноническая запись исключает равные дроби среди вариантов ответа.
   const fraction = (n,d) => {
     const g=gcd(n,d); n/=g; d/=g;
@@ -409,9 +423,7 @@
       return make(q,answer,`${e} Ответ в сокращённом виде: ${answer}.`,h,kind>=4?5:4,options);
     },
     unlike_fractions() {
-      const pairs = [[2,3],[3,4],[3,5],[3,6],[4,5],[4,6],[4,12],[5,10],[6,8],[6,9],[8,12]];
-      let [d, e] = pairs[rand(0, pairs.length - 1)];
-      if (rand(0, 1)) [d, e] = [e, d];
+      let [d, e] = unlikeDenominators();
       let a = rand(1, d - 1), b = rand(1, e - 1);
       const subtract = rand(0, 1) === 1;
       if (subtract && a * e < b * d) {
@@ -432,26 +444,36 @@
     mixed_numbers() {
       const op = ['+', '−', '×', '÷'][rand(0, 3)];
       if (op === '×' || op === '÷') return mixedProductOrQuotient(op);
-      const d = rand(3, 10), a = rand(1, d - 1), b = rand(1, d - 1);
+      const unlike = rand(0, 2) > 0;
+      const [d, e] = unlike ? unlikeDenominators() : Array(2).fill(rand(3, 10));
+      const a = unlike ? reducedNumerator(d) : rand(1, d - 1);
+      const b = unlike ? reducedNumerator(e) : rand(1, e - 1);
+      const common = lcm(d, e);
+      const first = a * (common / d), second = b * (common / e);
       const subtract = op === '−';
       const left = rand(2, 8), right = rand(1, subtract ? left - 1 : 6);
       const whole = subtract ? left - right : left + right;
-      const numerator = subtract ? a - b : a + b;
-      let steps;
+      const numerator = subtract ? first - second : first + second;
+      const steps = [];
+      if (unlike) {
+        steps.push(`Наименьший общий знаменатель — ${common}. После приведения получаем ${a}/${d} = ${first}/${common} и ${b}/${e} = ${second}/${common}.`);
+      }
       if (numerator < 0) {
-        steps = `Займи единицу у целой части числа ${left} ${a}/${d}. Останется ${left-1} цел., а к ${a}/${d} прибавится ${d}/${d}. Теперь вычти целые части: ${left-1} − ${right} = ${whole-1}. Дробная часть: ${a+d}/${d} − ${b}/${d} = ${numerator+d}/${d}.`;
+        steps.push(`Займи единицу у целой части первого числа. В целой части останется ${left-1}, а в дробной получится ${common}/${common} + ${first}/${common} = ${common+first}/${common}. Для целых частей получаем ${left-1} − ${right} = ${whole-1}, а для дробных — ${common+first}/${common} − ${second}/${common} = ${common+numerator}/${common}.`);
       } else {
-        steps = `Целые части: ${left} ${op} ${right} = ${whole}. Дробные части: ${a}/${d} ${op} ${b}/${d} = ${numerator}/${d}.`;
-        if (numerator >= d) {
-          steps += ` Из ${numerator}/${d} выдели ещё одну целую: останется ${numerator-d}/${d}, а целая часть станет ${whole+1}.`;
+        steps.push(`Для целых частей получаем ${left} ${op} ${right} = ${whole}, а для дробных — ${first}/${common} ${op} ${second}/${common} = ${numerator}/${common}.`);
+        if (numerator >= common) {
+          steps.push(`Выдели из ${numerator}/${common} одну целую и прибавь её к ${whole}. Получится ${whole+1}, а от дробной части останется ${numerator-common}/${common}.`);
         }
       }
-      const answer = mixedAnswer(whole * d + numerator, d);
-      const question = `Вычисли: ${left} ${a}/${d} ${op} ${right} ${b}/${d}`;
-      const hint = subtract
-        ? `Вычитай целые и дробные части отдельно. Если первой дробной части мало, представь одну целую как ${d}/${d} и прибавь её к дробной части.`
+      const answer = mixedAnswer(whole * common + numerator, common);
+      const question = `Вычисли: ${left} ${a}/${d} ${op} ${right} ${b}/${e}`;
+      const actionHint = subtract
+        ? 'Вычитай целые и дробные части отдельно. Если первой дробной части мало, займи одну целую.'
         : 'Сложи отдельно целые и дробные части. Проверь, можно ли выделить из дробной части ещё одну целую.';
-      return math(`mixed_${left}_${a}_${d}_${op}_${right}_${b}`, question, answer, `${steps} Ответ: ${answer}.`, hint, 5,
+      const hint = unlike ? 'Сначала приведи дробные части к общему знаменателю. ' + actionHint : actionHint;
+      const baseId = `mixed_${left}_${a}_${d}_${op}_${right}_${b}`;
+      return math(unlike ? `${baseId}_${e}` : baseId, question, answer, `${steps.join(' ')} Ответ: ${answer}.`, hint, 5,
         {fraction:true, inputmode:'text', placeholder:'Например, 2 1/3'});
     },
     equations(grade=5) {
