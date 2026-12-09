@@ -18,6 +18,7 @@
     ['fraction_ops','Действия с дробями','🥧','Сравнение, сокращение и четыре действия',3,5],
     ['unlike_fractions','Дроби с разными знаменателями','🧩','Найди общий знаменатель, чтобы сложить или вычесть дроби',5,5],
     ['mixed_numbers','Смешанные числа','🍰','Складывай, вычитай, умножай и дели смешанные числа',5,5],
+    ['fraction_order','Порядок действий с дробями','🧮','Вычисляй выражения со скобками и без них',5,5],
     ['equations','Уравнения','⚖️','Найди x и проверь подстановкой',2,5],
     ['average','Среднее арифметическое','⚖️','Сумма, количество и пропущенное число',4,5],
     ['logic','Математическая мастерская','🧠','Закономерности, логика и комбинаторика',2,5],
@@ -351,6 +352,41 @@
     return whole ? `${whole} ${part}` : part;
   }
 
+  function fractionOperand(whole) {
+    const denominator = rand(2, 4);
+    const numerator = whole * denominator + reducedNumerator(denominator);
+    const value = mixedAnswer(numerator, denominator);
+    return {numerator, denominator, value, expression:value};
+  }
+
+  // Одно дерево задаёт расстановку скобок, точный ответ и порядок шагов разбора.
+  function solveFractionExpression(node, steps, minPriority = 0) {
+    if (!Array.isArray(node)) return node;
+    const [leftNode, op, rightNode] = node;
+    const priority = op === '+' || op === '−' ? 1 : 2;
+    const left = solveFractionExpression(leftNode, steps, priority);
+    // При равном приоритете правое подвыражение нужно заключить в скобки.
+    const right = solveFractionExpression(rightNode, steps, priority + 1);
+    let numerator, denominator;
+    if (op === '÷') {
+      numerator = left.numerator * right.denominator;
+      denominator = left.denominator * right.numerator;
+    } else if (op === '×') {
+      numerator = left.numerator * right.numerator;
+      denominator = left.denominator * right.denominator;
+    } else {
+      denominator = lcm(left.denominator, right.denominator);
+      const a = left.numerator * (denominator / left.denominator);
+      const b = right.numerator * (denominator / right.denominator);
+      numerator = op === '+' ? a + b : a - b;
+    }
+    const value = mixedAnswer(numerator, denominator);
+    steps.push(`${left.value} ${op} ${right.value} = ${value}`);
+    const text = `${left.expression} ${op} ${right.expression}`;
+    const expression = priority < minPriority ? `(${text})` : text;
+    return {numerator, denominator, value, expression};
+  }
+
   function mixedProductOrQuotient(op) {
     const leftWhole = rand(1, 3), rightWhole = rand(1, 3);
     const leftDen = rand(2, 6), rightDen = rand(2, 6);
@@ -475,6 +511,29 @@
       const baseId = `mixed_${left}_${a}_${d}_${op}_${right}_${b}`;
       return math(unlike ? `${baseId}_${e}` : baseId, question, answer, `${steps.join(' ')} Ответ: ${answer}.`, hint, 5,
         {fraction:true, inputmode:'text', placeholder:'Например, 2 1/3'});
+    },
+    fraction_order() {
+      const a = fractionOperand(rand(1, 3));
+      const b = fractionOperand(0), c = fractionOperand(0), d = fractionOperand(0);
+      const priority = 'Умножение и деление выполняй до сложения и вычитания. Действия одной ступени выполняй слева направо.';
+      const brackets = 'Сначала вычисли значение в скобках и подставь его в выражение.';
+      const leftToRight = 'В этом выражении действия одной ступени. Выполняй их слева направо.';
+      const forms = [
+        {tree:[a, '+', [b, '×', c]], rule:priority},
+        {tree:[[a, '+', b], '×', c], rule:brackets},
+        {tree:[a, '÷', [b, '+', c]], rule:brackets},
+        {tree:[[a, '÷', b], '×', c], rule:leftToRight},
+        {tree:[[a, '−', b], '+', c], rule:leftToRight},
+        {tree:[[[a, '−', b], '÷', c], '+', d], rule:brackets},
+        {tree:[a, '+', [[b, '÷', c], '×', d]], rule:priority},
+        {tree:[[a, '−', b], '×', [c, '+', d]], rule:'Вычисли значения в обеих парах скобок, затем перемножь результаты.'}
+      ];
+      const {tree, rule} = forms[rand(0, forms.length - 1)];
+      const steps = [];
+      const {expression, value} = solveFractionExpression(tree, steps);
+      const explanation = steps.map((step, index) => `${index + 1}) ${step}.`).join(' ');
+      return math(`fraction_order_${expression}`, `Вычисли: ${expression}`, value,
+        `${rule} ${explanation}`, rule, 5, {fraction:true, inputmode:'text', placeholder:'Например, 2/3 или 1 1/2'});
     },
     equations(grade=5) {
       const kind=rand(0,grade>=5?7:grade>=4?6:grade>=3?5:2);
