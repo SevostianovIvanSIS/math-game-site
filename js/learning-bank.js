@@ -13,7 +13,11 @@
     ['syntax','Основа предложения','🧭','Найди подлежащее и сказуемое',3,5],
   ].map(([id,name,icon,desc,min,max]) => ({id:'ru_'+id,name,icon,desc,min,max,subject:'russian',next:true}));
   topics.push(...[
+    ['gcd','Наибольший общий делитель','✏️','Находи НОД и собирай одинаковые наборы',5,5],
+    ['lcm','Наименьшее общее кратное','⏱️','Находи НОК и предсказывай, когда совпадут вспышки',5,5],
     ['fraction_ops','Действия с дробями','🥧','Сравнение, сокращение и четыре действия',3,5],
+    ['unlike_fractions','Дроби с разными знаменателями','🧩','Найди общий знаменатель, чтобы сложить или вычесть дроби',5,5],
+    ['mixed_numbers','Смешанные числа','🍰','Складывай и вычитай целые и дробные части',5,5],
     ['equations','Уравнения','⚖️','Найди x и проверь подстановкой',2,5],
     ['average','Среднее арифметическое','⚖️','Сумма, количество и пропущенное число',4,5],
     ['logic','Математическая мастерская','🧠','Закономерности, логика и комбинаторика',2,5],
@@ -318,9 +322,10 @@
   bank.ru_both.forEach(q=>{q.spoken=q.question.replace('___',q.correctAnswer);});
   const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
   const math = (id,q,a,e,h,g,extra={})=>({id,question:q,correctAnswer:a,explanation:e,hint:h,grade:g,type:'input',inputmode:'decimal',pace:'long',...extra});
+  const gcd = (a, b) => b ? gcd(b, a % b) : a;
+  const lcm = (a, b) => a / gcd(a, b) * b;
   // Каноническая запись исключает равные дроби среди вариантов ответа.
   const fraction = (n,d) => {
-    const gcd=(a,b)=>b?gcd(b,a%b):a;
     const g=gcd(n,d); n/=g; d/=g;
     return d===1?String(n):`${n}/${d}`;
   };
@@ -372,6 +377,59 @@
       }
       return make(q,answer,`${e} Ответ в сокращённом виде: ${answer}.`,h,kind>=4?5:4,options);
     },
+    unlike_fractions() {
+      const pairs = [[2,3],[3,4],[3,5],[3,6],[4,5],[4,6],[4,12],[5,10],[6,8],[6,9],[8,12]];
+      let [d, e] = pairs[rand(0, pairs.length - 1)];
+      if (rand(0, 1)) [d, e] = [e, d];
+      let a = rand(1, d - 1), b = rand(1, e - 1);
+      const subtract = rand(0, 1) === 1;
+      if (subtract && a * e < b * d) {
+        [a, b] = [b, a];
+        [d, e] = [e, d];
+      }
+      const common = lcm(d, e);
+      const left = a * (common / d), right = b * (common / e);
+      const op = subtract ? '−' : '+';
+      const total = subtract ? left - right : left + right;
+      const answer = fraction(total, common);
+      const question = `Вычисли: ${a}/${d} ${op} ${b}/${e}`;
+      const steps = `Наименьший общий знаменатель — ${common}. Получаем ${a}/${d} = ${left}/${common} и ${b}/${e} = ${right}/${common}. Теперь ${left}/${common} ${op} ${right}/${common} = ${total}/${common}.`;
+      return math(`unlike_${a}_${d}_${op}_${b}_${e}`, question, answer, `${steps} Ответ: ${answer}.`,
+        'Найди НОК знаменателей. Умножь числитель и знаменатель каждой дроби на нужный множитель. Затем сложи или вычти числители.', 5,
+        {fraction:true, inputmode:'text', placeholder:'Например, 5/6'});
+    },
+    mixed_numbers() {
+      const d = rand(3, 10), a = rand(1, d - 1), b = rand(1, d - 1);
+      const subtract = rand(0, 1) === 1;
+      const left = rand(2, 8), right = rand(1, subtract ? left - 1 : 6);
+      const op = subtract ? '−' : '+';
+      let whole = subtract ? left - right : left + right;
+      let numerator = subtract ? a - b : a + b;
+      let steps;
+      if (numerator < 0) {
+        steps = `Займи единицу у целой части числа ${left} ${a}/${d}. Останется ${left-1} цел., а к ${a}/${d} прибавится ${d}/${d}. Теперь вычти целые части: ${left-1} − ${right} = ${whole-1}. Дробная часть: ${a+d}/${d} − ${b}/${d} = ${numerator+d}/${d}.`;
+        whole--;
+        numerator += d;
+      } else {
+        steps = `Целые части: ${left} ${op} ${right} = ${whole}. Дробные части: ${a}/${d} ${op} ${b}/${d} = ${numerator}/${d}.`;
+        if (numerator >= d) {
+          steps += ` Из ${numerator}/${d} выдели ещё одну целую: останется ${numerator-d}/${d}, а целая часть станет ${whole+1}.`;
+          whole++;
+          numerator -= d;
+        }
+      }
+      let answer = String(whole);
+      if (numerator > 0) {
+        const remainder = fraction(numerator, d);
+        answer = whole > 0 ? `${whole} ${remainder}` : remainder;
+      }
+      const question = `Вычисли: ${left} ${a}/${d} ${op} ${right} ${b}/${d}`;
+      const hint = subtract
+        ? `Вычитай целые и дробные части отдельно. Если первой дробной части мало, представь одну целую как ${d}/${d} и прибавь её к дробной части.`
+        : 'Сложи отдельно целые и дробные части. Проверь, можно ли выделить из дробной части ещё одну целую.';
+      return math(`mixed_${left}_${a}_${d}_${op}_${right}_${b}`, question, answer, `${steps} Ответ: ${answer}.`, hint, 5,
+        {fraction:true, inputmode:'text', placeholder:'Например, 2 1/3'});
+    },
     equations(grade=5) {
       const kind=rand(0,grade>=5?7:grade>=4?6:grade>=3?5:2);
       const x=rand(1,grade===2?10:20), a=rand(2,grade===2?10:12), b=rand(1,15);
@@ -388,6 +446,40 @@
       const [equation,solution,hint,g]=forms[kind], answer=kind===1?x+a:kind===4?x*a:x;
       return math(`eq_${kind}_${x}_${a}_${b}`,`Реши уравнение: ${equation}. Чему равен x?`,answer,
         `x = ${solution}. Проверка: ${equation.replace('x',String(answer))} — верное равенство.`,hint,g);
+    },
+    gcd() {
+      const factor = rand(1, 6);
+      const a = rand(2, 8) * factor;
+      const b = rand(2, 12) * factor;
+      const divisors = [];
+      for (let d = 1; d <= Math.min(a, b); d++) {
+        if (a % d === 0 && b % d === 0) divisors.push(d);
+      }
+      const answer = divisors.at(-1);
+      const explanation = `Общие делители чисел ${a} и ${b} в порядке возрастания — ${divisors.join(', ')}. Наибольший из них — ${answer}.`;
+      if (rand(0, 1) === 0) {
+        return math(`gcd_numbers_${a}_${b}`, `Найди наибольший общий делитель чисел ${a} и ${b}.`,
+          answer, explanation, 'Выпиши делители меньшего числа. Какие из них делят и второе число без остатка?', 5, {numeric:true});
+      }
+      return math(`gcd_pencils_${a}_${b}`,
+        `В коробке карандаши двух цветов. Красных — ${a}, синих — ${b}. Какое наибольшее число одинаковых наборов можно собрать из всех карандашей?`,
+        answer, `${explanation} В каждом наборе красных карандашей будет ${a / answer}, а синих — ${b / answer}.`,
+        'Красные и синие карандаши раскладывают поровну. На какие числа можно разделить оба количества без остатка?', 5, {numeric:true});
+    },
+    lcm() {
+      const a = rand(2, 9);
+      const b = rand(a, 14);
+      const answer = lcm(a, b);
+      const multiples = Array.from({length: answer / b}, (_, i) => (i + 1) * b);
+      const explanation = `Считаем от ${b} с шагом ${b} до первого числа, которое делится на ${a}. Получаем ${multiples.join(', ')}. Число ${answer} подходит, так как ${answer} ÷ ${a} = ${answer / a}.`;
+      if (rand(0, 1) === 0) {
+        return math(`lcm_numbers_${a}_${b}`, `Найди наименьшее общее кратное чисел ${a} и ${b}.`,
+          answer, explanation, 'Перебирай положительные кратные большего числа по порядку. Остановись на первом, которое делится и на меньшее.', 5, {numeric:true});
+      }
+      return math(`lcm_lights_${a}_${b}`,
+        `Два маяка только что вспыхнули одновременно. У первого интервал между вспышками — ${a} с, у второго — ${b} с. Через сколько секунд они впервые снова вспыхнут вместе?`,
+        answer, `${explanation} Через ${answer} с оба маяка снова вспыхнут вместе.`,
+        'Запиши, через сколько секунд вспыхнет каждый маяк. Найди первое время после старта, которое есть в обоих списках.', 5, {numeric:true});
     },
     average(grade=5) {
       const kind=rand(0,grade>=5?3:1), n=rand(3,5), mean=rand(4,20), d=rand(1,3);
