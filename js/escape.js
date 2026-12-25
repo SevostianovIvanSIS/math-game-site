@@ -11,30 +11,62 @@
     {name: 'Книжный шкаф', where: 'в шкафу', open: 'Книжный шкаф открыт'},
     {name: 'Часы', where: 'в часах', open: 'Дверца часов открыта'},
   ];
-  const SIGNS = [{icon: '⭐', name: 'звезда'}, {icon: '🌙', name: 'луна'}, {icon: '🔺', name: 'треугольник'}, {icon: '🔵', name: 'круг'}];
+  // Один рисунок знака на двери, в тайнике и в поле ввода.
+  const SIGNS = [
+    {name: 'звезда', icon: '<path fill="#ffc21e" stroke="#ad6107" d="M0-10L3-4 10-3 5 2 6 9 0 6-6 9-5 2-10-3-3-4Z"/>'},
+    {name: 'луна', icon: '<path fill="#ffc64c" stroke="#ae5d15" d="M3-9A10 10 0 1 0 10 5A10 10 0 0 1 3-9Z"/>'},
+    {name: 'треугольник', icon: '<path fill="#f45343" stroke="#a4282b" d="M0-10L10 8H-10Z"/>'},
+    {name: 'круг', icon: '<circle fill="#4286eb" stroke="#15449e" r="9"/>'},
+  ];
+  const signSvg = sign => `<svg aria-hidden="true" viewBox="-12 -12 24 24" width="1em" height="1em">${sign.icon}</svg>`;
 
   // ── Комната ─────────────────────────────────────────
 
-  const lockIcon = (x, y, now) => `<g transform="translate(${x} ${y})" class="${now ? 'room-now' : ''}"><path d="M-6-3v-6a6 6 0 0 1 12 0v6" fill="none" stroke="#5b4a2a" stroke-width="3.500"/><rect x="-10" y="-4" width="20" height="16" rx="3" fill="#ffd23f" stroke="#9a6d12" stroke-width="1.500"/><circle cy="4" r="2.500" fill="#5b4a2a"/></g>`;
+  function lockIcon(x, y, now) {
+    return `<g transform="translate(${x} ${y})" class="${now ? 'room-now' : 'room-later'}">
+      ${now ? '<circle r="23" fill="#42223c" stroke="#fff3a7" stroke-width="2"/><path d="M-6-32H6L0-25Z" fill="#fff3a7"/>' : ''}
+      <path d="M-7 0v-8a7 7 0 1 1 14 0v8" fill="none" stroke="#57321b" stroke-width="6"/>
+      <path d="M-7 0v-8a7 7 0 1 1 14 0v8" fill="none" stroke="#fff3c9" stroke-width="3"/>
+      <rect x="-12" y="-4" width="24" height="18" rx="4" fill="url(#room-brass)" stroke="#542414" stroke-width="1.5"/>
+      <path d="M-9-2H9" stroke="#fff8cd" stroke-width="2"/>
+      <path d="M-1 5a3 3 0 1 1 2 0l1 5h-4z" fill="#3c2231"/>
+    </g>`;
+  }
+
+  // Координаты тайников на общем фоне study.webp в системе 400 × 220.
+  const SPOTS = [[75,151], [71,75], [180,108], [268,124]];
+  const OPEN = [
+    '<path d="M32 147V126Q76 105 117 126V147Z" fill="#733123" stroke="#ffbf54" stroke-width="2"/><path d="M32 147H117L110 161H38Z" fill="#3d1921" stroke="#ffbf54" stroke-width="2"/>',
+    '<rect x="34" y="47" width="74" height="54" fill="#172337" stroke="#8f8683" stroke-width="4"/><path d="M33 45L15 34V111L33 103Z" fill="#803826" stroke="#edb450" stroke-width="2"/>',
+    '<rect x="146" y="99" width="68" height="24" fill="#381c24" stroke="#a05c31" stroke-width="2"/>',
+    '<path d="M258 87H278V150H258Z" fill="#361a20"/><path d="M258 86L246 94V156L258 151Z" fill="#9a462c" stroke="#fac261"/>',
+  ];
 
   function roomSvg(game, doorOpen = false) {
-    const locks = game?.locks || [], now = game ? locks.findIndex(l => !l.open) : 0;
-    const open = i => !!locks[i]?.open;
-    const card = (i, x, y) => `<g transform="translate(${x} ${y})"><rect x="-17" y="-12" width="34" height="24" rx="4" fill="#fffdf4" stroke="#b9a9ea" stroke-width="2"/><text x="-5" y="6" text-anchor="middle" font-size="14">${locks[i].sign.icon}</text><text x="9" y="6" text-anchor="middle" font-size="15" font-weight="800" fill="#392e5c">${locks[i].digit}</text></g>`;
-    return `<svg viewBox="0 0 400 220" role="img" aria-label="Комната: открыто замков ${locks.filter(l => l.open).length} из ${LOCKS}">
-      <rect width="400" height="168" fill="#cfe3dc"/><path d="M0 30h400M0 60h400M0 90h400M0 120h400M0 150h400" stroke="#c3dad2" stroke-width="3"/><rect y="164" width="400" height="56" fill="#c99b68"/><rect y="160" width="400" height="8" fill="#a77a4b"/><path d="M0 186h400M0 204h400M70 168v18M190 168v18M300 168v18M120 186v18M250 186v18M350 186v18" stroke="#b6895a" stroke-width="2"/>
-      <ellipse cx="170" cy="197" rx="92" ry="15" fill="#8e6fd6"/><ellipse cx="170" cy="197" rx="74" ry="10" fill="none" stroke="#e5dcfa" stroke-width="3"/>
-      <g>${open(0) ? '<path d="M18 150Q20 122 60 122T102 150z" fill="#8a5227"/><rect x="18" y="156" width="84" height="8" fill="#4a2c14"/>' : '<path d="M18 164Q18 138 60 138T102 164z" fill="#a9652f"/>'}<rect x="18" y="162" width="84" height="38" rx="3" fill="#b87439"/><path d="M18 176h84M38 162v38M82 162v38" stroke="#7a4a22" stroke-width="4"/>${open(0) ? card(0, 60, 148) : lockIcon(60, 172, now === 0)}</g>
-      <g>${open(1) ? '<rect x="42" y="30" width="62" height="54" rx="4" fill="#8d93ab"/><rect x="49" y="37" width="48" height="40" fill="#474e69"/><path d="M42 30L18 22V94L42 84z" fill="#a77a4b"/>' : '<rect x="34" y="24" width="78" height="66" rx="3" fill="#a77a4b"/><rect x="41" y="31" width="64" height="52" fill="#8fd0f5"/><path d="M41 83L62 52L78 72L88 60L105 83z" fill="#6cc070"/><circle cx="92" cy="44" r="7" fill="#ffd23f"/>'}${open(1) ? card(1, 73, 57) : lockIcon(73, 76, now === 1)}</g>
-      <g><rect x="134" y="40" width="86" height="126" rx="3" fill="#8a5a35"/><rect x="141" y="47" width="72" height="112" fill="#5d3b20"/><path d="M141 84h72M141 122h72" stroke="#8a5a35" stroke-width="6"/>${[[145, 54, 27, '#ee6a5f'], [154, 58, 23, '#ffd23f'], [163, 52, 29, '#58b5e0'], [190, 56, 25, '#6cc070'], [199, 52, 29, '#c678cd'], [145, 92, 27, '#58b5e0'], [154, 96, 23, '#c678cd'], [195, 92, 27, '#ffd23f'], [145, 130, 27, '#6cc070'], [154, 128, 29, '#ee6a5f'], [163, 132, 25, '#ffd23f'], [190, 130, 27, '#58b5e0'], [199, 134, 23, '#ee6a5f']].map(([x, y, h, c]) => `<rect x="${x}" y="${y}" width="8" height="${h}" fill="${c}"/>`).join('')}${open(2) ? card(2, 177, 104) : `<rect x="163" y="92" width="28" height="27" fill="#8a5a35"/>${lockIcon(177, 104, now === 2)}`}</g>
-      <g><rect x="242" y="38" width="44" height="128" rx="6" fill="#7d5533"/><circle cx="264" cy="61" r="16" fill="#fffdf4" stroke="#4a2c14" stroke-width="3"/><path d="M264 61V51M264 61l7 4" stroke="#4a2c14" stroke-width="3" stroke-linecap="round"/><rect x="250" y="86" width="28" height="70" rx="3" fill="${open(3) ? '#3b2412' : '#a9713f'}"/>${open(3) ? `<path d="M250 86l-13 7v70l13-7z" fill="#a9713f"/>${card(3, 264, 118)}` : lockIcon(264, 120, now === 3)}</g>
-      <g>${doorOpen ? '<rect x="312" y="28" width="72" height="138" fill="#fff3c4"/><path d="M312 166L340 120h16l28 46z" fill="#8ccf6c"/><circle cx="366" cy="58" r="11" fill="#ffb42e"/><path d="M312 28L292 16V184L312 166z" fill="#5b8f7d"/><rect x="312" y="28" width="72" height="138" fill="none" stroke="#3e6d5d" stroke-width="6"/>' : `<rect x="312" y="28" width="72" height="138" rx="3" fill="#5b8f7d" stroke="#3e6d5d" stroke-width="6"/><path d="M324 42h48v44h-48zM324 98h48v56h-48z" fill="none" stroke="#3e6d5d" stroke-width="3"/><circle cx="321" cy="98" r="5" fill="#ffd23f"/>${game?.door ? game.door.map((l, n) => `<text x="${331 + n * 11.500}" y="69" text-anchor="middle" font-size="10">${l.sign.icon}</text>`).join('') : ''}${now < 0 ? lockIcon(348, 126, true) : ''}`}</g></svg>`;
+    const now = game.locks.findIndex(l => !l.open);
+    const card = (l, x, y) => `<g transform="translate(${x} ${y})" class="room-card">
+      <rect x="-23" y="-15" width="46" height="30" rx="5" fill="#fff4d9" stroke="#692f1e" stroke-width="2"/>
+      <g transform="translate(-10 0) scale(.93)">${l.sign.icon}</g>
+      <text x="10" y="7" text-anchor="middle" font-size="21" font-weight="800" fill="#291a3b">${l.digit}</text>
+    </g>`;
+    const door = doorOpen ? `<image href="css/art/castle.webp" x="312" y="39" width="60" height="144" preserveAspectRatio="xMinYMid slice"/>
+      <path d="M372 38L393 20V199L372 183Z" fill="#166459" stroke="#ecad49" stroke-width="2"/>
+      <path d="M313 183H372L400 220H230Z" fill="#fff8aa66"/>`
+      : `<rect x="311" y="65" width="63" height="21" rx="4" fill="#fff4d9" stroke="#75361b" stroke-width="2"/>
+        ${game.door.map((l,n) => `<g transform="translate(${321+14.4*n} 75) scale(.62)">${l.sign.icon}</g>`).join('')}
+        ${now < 0 ? lockIcon(343, 138, true) : ''}`;
+    return `<svg viewBox="0 0 400 220" role="img" aria-label="Комната: открыто замков ${game.locks.filter(l => l.open).length} из ${LOCKS}">
+      <defs><linearGradient id="room-brass" x2="0" y2="1"><stop stop-color="#fff5a4"/><stop offset=".55" stop-color="#ffc52d"/><stop offset="1" stop-color="#ed7b19"/></linearGradient></defs>
+      <image href="css/art/study.webp" width="400" height="220"/>
+      ${game.locks.map((l,i) => l.open ? OPEN[i] + card(l, ...SPOTS[i]) : lockIcon(...SPOTS[i], i === now)).join('')}
+      ${door}
+    </svg>`;
   }
 
   const Escape = window.Escape = Mixed.define({
     id: 'escape', name: 'Выбраться из комнаты', icon: '🔐',
     desc: 'Открой четыре замка и подбери код к двери.',
-    art: () => '<svg viewBox="0 0 120 120"><path d="M36 54V38a24 24 0 0 1 48 0v16" fill="none" stroke="#5b8f7d" stroke-width="11"/><rect x="22" y="52" width="76" height="58" rx="11" fill="#ffd23f" stroke="#c4921d" stroke-width="4"/><g fill="#fffdf4" stroke="#9a6d12" stroke-width="2.500"><rect x="31" y="68" width="17" height="25" rx="4"/><rect x="51.500" y="68" width="17" height="25" rx="4"/><rect x="72" y="68" width="17" height="25" rx="4"/></g><g font-size="17" font-weight="800" fill="#5b4a2a" text-anchor="middle"><text x="39.500" y="87">3</text><text x="60" y="87">?</text><text x="80.500" y="87">7</text></g></svg>',
+    art: () => Mixed.cover(1, 1),
 
     prepare(g) {
       const digits = shuffled(Array.from({length: 10}, (_, i) => i)), signs = shuffled(SIGNS), opened = new Set();
@@ -166,7 +198,7 @@
       lock.tasks.forEach(t => { t.piece.status = 'won'; });
       this.panel(`<h2>🔓 ${place.open}!</h2><div class="escape-room">${roomSvg(this.game)}</div>`,
         `<p class="mixed-help">${lock.tries === 1 && lock.tasks.every(t => t.piece.first) ? 'Все три ответа верны с первого раза.' : 'Ошибка найдена, замок поддался.'} Карточка ${place.where}:</p>
-        <div class="escape-found"><span aria-hidden="true">${lock.sign.icon}</span><b>${lock.digit}</b><small>${lock.sign.name} — это ${lock.digit}</small></div>
+        <div class="escape-found"><span aria-hidden="true">${signSvg(lock.sign)}</span><b>${lock.digit}</b><small>${lock.sign.name} — это ${lock.digit}</small></div>
         <div class="mixed-actions"><button class="btn-primary" id="mixed-next" onclick="Escape.show()">${last ? 'К двери →' : 'К следующему замку →'}</button></div>`);
       this.focusNext();
     },
@@ -176,8 +208,8 @@
     doorScreen() {
       const g = this.game;
       this.panel(`<h2>Дверь: подбери код</h2><div class="escape-room">${roomSvg(g)}</div><p class="mixed-help">Каждый знак — цифра с карточки. Вводи их в том порядке, в каком знаки стоят на двери.</p>`,
-        `<div class="escape-cards" aria-label="Найденные карточки">${g.locks.map(l => `<div class="escape-found small"><span aria-hidden="true">${l.sign.icon}</span><b>${l.digit}</b><small>${l.sign.name}</small></div>`).join('')}</div>
-        <div class="escape-code">${g.door.map((l, n) => `<label><span aria-hidden="true">${l.sign.icon}</span><input data-code="${n}" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Цифра для знака «${l.sign.name}»" oninput="Escape.digit(${n}, this)" onkeydown="if(event.key==='Enter')Escape.openDoor()"></label>`).join('')}</div>
+        `<div class="escape-cards" aria-label="Найденные карточки">${g.locks.map(l => `<div class="escape-found small"><span aria-hidden="true">${signSvg(l.sign)}</span><b>${l.digit}</b><small>${l.sign.name}</small></div>`).join('')}</div>
+        <div class="escape-code">${g.door.map((l, n) => `<label><span aria-hidden="true">${signSvg(l.sign)}</span><input data-code="${n}" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Цифра для знака «${l.sign.name}»" oninput="Escape.digit(${n}, this)" onkeydown="if(event.key==='Enter')Escape.openDoor()"></label>`).join('')}</div>
         <div class="stuck"><p class="mixed-status" id="mixed-status" role="status" aria-live="polite"></p>
         <button class="btn-primary escape-key" id="mixed-next" onclick="Escape.openDoor()">🚪 Открыть дверь</button></div>`);
       this.code = Array(LOCKS).fill('');

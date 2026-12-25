@@ -186,8 +186,7 @@
     own(zone) { return this.game.pieces.filter(p => p.zone === zone); },
 
     drawScene() {
-      let scene = document.getElementById('mixed-scene');
-      if (!scene) { scene = document.createElement('div'); scene.id = 'mixed-scene'; document.getElementById('game-stage').appendChild(scene); }
+      const scene = document.getElementById('mixed-scene');
       scene.hidden = false;
       scene.innerHTML = this.game ? `<div class="garden-caption">${this.sceneTitle()}</div>${this.scene()}` : '';
     },
@@ -243,6 +242,12 @@
     shuffled, plural, signature, content, candidates, choose, makeQuestion,
     loadTopic: id => import(`./topics/${id}.js`),
 
+    // Четыре обложки хранятся на одном листе, у каждой свой прямоугольник.
+    cover(col, row) {
+      return `<svg viewBox="${col * 600 + 3} ${row * 400 + 3} 594 359" aria-hidden="true">
+        <image href="css/art/covers.webp" width="1200" height="800"/></svg>`;
+    },
+
     /** Не повторять подряд одну и ту же картинку или историю. */
     another(key, list) {
       const last = localStorage.getItem(key);
@@ -284,8 +289,8 @@
     renderHome() {
       const el = document.getElementById('mixed-home');
       if (!el) return;
-      el.innerHTML = `<div class="curriculum-kicker">ОБЩАЯ ПРОВЕРКА · МАТЕМАТИКА И РУССКИЙ</div><h2>Большая проверка</h2>
-        <p>12 задач из шести разных тем, без таймера. Выбери игру: ошибки в ней можно исправить.</p>
+      el.innerHTML = `<div class="curriculum-kicker">МАТЕМАТИКА И РУССКИЙ</div><h2>Большая проверка</h2>
+        <p>Выбери игру и реши 12 задач из шести тем. Играй без таймера и исправляй ошибки.</p>
         <div class="mixed-cards">${this.games.map(g => {
           const best = Engine.getRecord(g.id, g.id);
           return `<button type="button" class="mixed-card card-${g.id}" data-game="${g.id}" onclick="Mixed.play('${g.id}')"><span class="mixed-art" aria-hidden="true">${g.art()}</span><b>${g.name}</b><span class="mixed-desc">${g.desc}</span><small>${best ? `С первого раза: ${best} из ${TOTAL}` : 'Начать →'}</small></button>`;

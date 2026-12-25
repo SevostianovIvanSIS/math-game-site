@@ -7,41 +7,73 @@
 
   // Приметы: у каждой улика «есть» и улика «нет» — обе однозначны.
   const TRAITS = [
-    {name: 'шляпа', icon: '🎩', yes: 'На голове была шляпа.', no: 'Шляпы на голове не было.',
-      art: '<path d="M38 30h44v5H38z" fill="#33344a"/><path d="M45 6h30v25H45z" fill="#474a6b"/><path d="M45 23h30v6H45z" fill="#ee6a5f"/>'},
-    {name: 'очки', icon: '👓', yes: 'На носу были очки.', no: 'Очков не было.',
-      art: '<g fill="#ffffff55" stroke="#33344a" stroke-width="3"><circle cx="47" cy="56" r="11"/><circle cx="73" cy="56" r="11"/><path d="M58 56h4" fill="none"/></g>'},
-    {name: 'усы', icon: '〰️', yes: 'Под носом торчали усы.', no: 'Усов не было.',
-      art: '<path d="M60 76Q50 68 42 76Q36 82 29 76Q33 90 46 87Q56 85 60 79Q64 85 74 87Q87 90 91 76Q84 82 78 76Q70 68 60 76z" fill="#5a3a26"/>'},
-    {name: 'шарф', icon: '🧣', yes: 'На шее был полосатый шарф.', no: 'Шарфа на шее не было.',
-      art: '<path d="M30 97Q60 113 90 97V110Q60 126 30 110z" fill="#3f9e8a"/><path d="M34 112l14 5-3 17H31z" fill="#3f9e8a"/><path d="M45 104l-2 14M60 107v14M75 104l2 14M32 124h14" stroke="#ffe08a" stroke-width="4"/>'},
-    {name: 'значок-звезда', icon: '⭐', yes: 'На груди блестела звезда.', no: 'Звезды на груди не было.',
-      art: '<path d="M76 116l4 8 9 1-6.500 6 1.500 9-8-4-8 4 1.500-9-6.500-6 9-1z" fill="#ffd23f" stroke="#b07d12" stroke-width="2" stroke-linejoin="round"/>'},
-    {name: 'зонт', icon: '☂️', yes: 'В лапе был зонт.', no: 'Зонта в лапах не было.',
-      art: '<path d="M112 22V126q0 10 9 10t9-9" fill="none" stroke="#6a4a2c" stroke-width="4.500" stroke-linecap="round"/><path d="M80 66Q82 30 112 27Q142 30 144 66Q136 57 128 66Q120 57 112 66Q104 57 96 66Q88 57 80 66z" fill="#8e6fd6" stroke="#5b45a0" stroke-width="2" stroke-linejoin="round"/><path d="M96 66Q98 38 112 27Q126 38 128 66" fill="none" stroke="#5b45a0" stroke-width="2"/>'},
+    {name: 'шляпа', yes: 'На голове была шляпа.', no: 'Шляпы на голове не было.',
+      art: ({x, brim}) => `<g transform="translate(${x} ${brim}) rotate(-6)" stroke="#231936" stroke-width="8">
+        <path d="M-67 0l-11-97q74-20 156 0L67 0" fill="#343250"/>
+        <path d="M-52-90l5 68h24l-4-72" stroke="none" fill="#5b597e"/>
+        <path d="M-72-45Q0-32 72-45L69-12H-69Z" fill="#e54835"/>
+        <path d="M-108-17Q0-2 108-17Q112 10 0 11T-108-17" fill="#27243c"/>
+        <path d="M-70-96Q0-111 70-96" stroke="#978bbc" stroke-width="5"/>
+      </g>`},
+    {name: 'очки', yes: 'На носу были очки.', no: 'Очков не было.',
+      art: ({x, eyes, gap}) => `<g transform="translate(${x} ${eyes})" fill="none" stroke="#241934" stroke-width="16">
+        <path d="M-${gap-49} 0Q0-15 ${gap-49} 0" stroke-width="14"/>
+        ${[-gap,gap].map(cx => `<g transform="translate(${cx} 0)">
+          <circle r="49" stroke="#fff1bc" stroke-width="24" fill="#fff3d830"/>
+          <circle r="49"/><path d="M-30-13Q-26-26-12-30" stroke="#fff" stroke-width="9"/>
+        </g>`).join('')}</g>`},
+    {name: 'усы', yes: 'Под носом торчали усы.', no: 'Усов не было.',
+      art: ({x, lip}) => `<g transform="translate(${x} ${lip})">
+        <path d="M0-8C-35-47-58 34-109-13C-95 54-22 33 0 9C22 33 95 54 109-13C58 34 35-47 0-8Z"
+          stroke="#fff0c8" stroke-width="6" fill="#311934"/>
+        <path d="M-12-4Q-24-11-42 2M12-4Q24-11 42 2" stroke="#775065" stroke-width="6" fill="none"/>
+      </g>`},
+    {name: 'шарф', yes: 'На шее был полосатый шарф.', no: 'Шарфа на шее не было.',
+      art: () => `<path d="M124 341L85 400H148L169 362M106 314Q212 354 313 314L321 352Q216 399 98 352Z" fill="#ce283a" stroke="#912443" stroke-width="7"/>
+        <path d="M134 326l-12 30M181 338l-6 33M230 338l3 34M277 330l10 32M109 371l40 9" stroke="#ffe182" stroke-width="19"/>`},
+    {name: 'значок-звезда', yes: 'На груди блестела звезда.', no: 'Звезды на груди не было.',
+      art: () => `<path d="M291 317L307 345L341 349L316 374L322 405L291 390L260 405L266 374L241 349L275 345Z"
+        fill="#ffce28" stroke="#773915" stroke-width="12" paint-order="stroke"/>
+        <path d="M291 317V362L241 349L275 345ZM291 362L316 374L322 405Z" fill="#fff9ac"/>`},
+    {name: 'зонт', yes: 'В лапе был зонт.', no: 'Зонта в лапах не было.',
+      art: () => `<g transform="translate(416 97) rotate(5) scale(.83 1)" stroke="#452059" stroke-width="9">
+        <path d="M0-37V246Q0 302 48 291Q70 286 68 263" fill="none" stroke-width="18"/>
+        <path d="M-94 95Q-92-11 0-12Q92-11 94 95Q72 74 47 95Q24 74 0 95Q-24 74-47 95Q-72 74-94 95Z" fill="#853fbc"/>
+        <path d="M-47 95Q-44 9 0-12Q44 9 47 95Q24 74 0 95Q-24 74-47 95Z" fill="#d39aff"/>
+        <circle cy="-23" r="13" fill="#ffbd36"/>
+      </g>`},
   ];
 
-  // Подозреваемые: имя, «у кого», цвет головы и мордочки, уши.
-  const round = c => `<circle cx="32" cy="32" r="13" fill="${c}"/><circle cx="88" cy="32" r="13" fill="${c}"/>`;
-  const sharp = (c, d) => `<path d="M26 50L24 14L50 32zM94 50L96 14L70 32z" fill="${c}"/><path d="M31 40L30 24L42 32zM89 40L90 24L78 32z" fill="${d}"/>`;
-  const long = (c, d) => `<path d="M26 40Q14-6 32 4Q46 12 44 38zM94 40Q106-6 88 4Q74 12 76 38z" fill="${c}"/><path d="M32 32Q25 6 33 12Q39 18 38 32zM88 32Q95 6 87 12Q81 18 82 32z" fill="${d}"/>`;
-  const drop = c => `<path d="M30 34Q10 34 14 66Q22 78 32 62zM90 34Q110 34 106 66Q98 78 88 62z" fill="${c}"/>`;
+  // Список улик показывает те же предметы, что и портреты.
+  const crop = ['-121 -118 242 145','-133 -65 266 130','-119 -50 238 100',
+    '72 294 262 130','233 305 116 111','316 54 184 350'];
+  const symbol = i => `<svg class="trait-symbol" viewBox="${crop[i]}" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+    ${TRAITS[i].art({x:0, brim:0, gap:66, eyes:0, lip:0})}</svg>`;
+
+  // На листе 3 × 3 портрета. Координаты в клетке 418 × 418:
+  // середина глаз, половина расстояния между глазами, высота усов и полей шляпы.
   const WHO = [
-    ['Лис', 'Лиса', '#f08a3c', '#fff1de', sharp('#f08a3c', '#5a3a26')],
-    ['Медведь', 'Медведя', '#a9713f', '#e9c9a0', round('#a9713f')],
-    ['Кот', 'Кота', '#8f97ad', '#eef1fb', sharp('#8f97ad', '#f5b7c4')],
-    ['Заяц', 'Зайца', '#d9d5e6', '#ffffff', long('#d9d5e6', '#f5b7c4')],
-    ['Пёс', 'Пса', '#dcb47c', '#fff1de', drop('#8a5a35')],
-    ['Панда', 'Панды', '#ffffff', '#ffffff', round('#3a3c4e')],
-    ['Мышонок', 'Мышонка', '#b8bfd0', '#eef1fb', '<circle cx="28" cy="30" r="18" fill="#b8bfd0"/><circle cx="92" cy="30" r="18" fill="#b8bfd0"/><circle cx="28" cy="30" r="10" fill="#f5b7c4"/><circle cx="92" cy="30" r="10" fill="#f5b7c4"/>'],
-    ['Поросёнок', 'Поросёнка', '#f7b6c2', '#f08fa3', '<path d="M28 46L22 20L48 30zM92 46L98 20L72 30z" fill="#f08fa3"/>'],
-    ['Лягушонок', 'Лягушонка', '#7fc46a', '#d7efb9', '<circle cx="38" cy="30" r="13" fill="#7fc46a"/><circle cx="82" cy="30" r="13" fill="#7fc46a"/>'],
-  ].map(([name, of, color, light, ears], id) => ({id, name, of, color, light, ears}));
+    ['Лис', 'Лиса', 213, 208, 66, 266, 109],
+    ['Медведь', 'Медведя', 213, 196, 67, 254, 99],
+    ['Кот', 'Кота', 215, 204, 67, 254, 104],
+    ['Заяц', 'Зайца', 213, 228, 62, 275, 149],
+    ['Пёс', 'Пса', 211, 197, 63, 261, 93],
+    ['Панда', 'Панды', 210, 216, 60, 271, 118],
+    ['Мышонок', 'Мышонка', 213, 211, 58, 261, 122],
+    ['Поросёнок', 'Поросёнка', 211, 193, 68, 267, 100],
+    ['Лягушонок', 'Лягушонка', 211, 128, 81, 200, 82],
+  ].map(([name, of, x, eyes, gap, lip, brim], id) => ({id, name, of, x, eyes, gap, lip, brim}));
 
   function portrait(who, traits) {
-    const eye = x => `${who.name === 'Панда' ? `<ellipse cx="${x}" cy="57" rx="10" ry="12" fill="#3a3c4e"/><circle cx="${x}" cy="56" r="5" fill="#fff"/>` : ''}<circle cx="${x}" cy="56" r="3.600" fill="#24263a"/>`;
-    const on = i => traits[i] ? TRAITS[i].art : '';
-    return `<svg viewBox="8 -2 140 146" aria-hidden="true"><path d="M22 146Q22 102 60 102Q98 102 98 146z" fill="#6f7bb5"/>${who.ears}<ellipse cx="60" cy="62" rx="38" ry="36" fill="${who.color}" ${who.name === 'Панда' ? 'stroke="#c9cbd8" stroke-width="1.500"' : ''}/><ellipse cx="60" cy="78" rx="21" ry="16" fill="${who.light}"/>${eye(47)}${eye(73)}<ellipse cx="60" cy="70" rx="5.500" ry="4" fill="#33344a"/><path d="M53 85q7 5 14 0" fill="none" stroke="#33344a" stroke-width="2.500" stroke-linecap="round"/>${on(3)}${on(4)}${on(2)}${on(1)}${on(0)}${on(5)}</svg>`;
+    const {id} = who;
+    // У зонта есть своё место справа. Остальные портреты центрируем.
+    const left = traits[5] ? 0 : -41;
+    return `<svg viewBox="${left} -54 500 464" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+      <svg width="418" height="410" overflow="hidden">
+        <image href="css/art/animals.webp" x="${-418 * (id % 3)}" y="${-418 * Math.floor(id / 3)}" width="1254" height="1254"/>
+      </svg>
+      ${traits.map((on, i) => on ? `<g data-trait="${i}">${TRAITS[i].art(who)}</g>` : '').join('')}
+    </svg>`;
   }
 
   const CASES = [
@@ -70,7 +102,7 @@
     desc: 'Добудь улики, вычеркни лишних и найди виновника.',
     gained: '🔍 След найден', missed: 'След смазался, улику можно восстановить',
     TRAITS, WHO, cast,
-    art: () => `<svg viewBox="4 -6 196 152">${portrait(WHO[0], [true, false, false, true, false, false]).replace('<svg viewBox="8 -2 140 146" aria-hidden="true">', '<g>').replace('</svg>', '</g>')}<circle cx="142" cy="66" r="34" fill="#ffffff70" stroke="#5b45a0" stroke-width="9"/><path d="M165 92l24 28" stroke="#5b45a0" stroke-width="13" stroke-linecap="round"/><text x="142" y="82" text-anchor="middle" font-size="46" font-weight="800" fill="#5b45a0">?</text></svg>`,
+    art: () => Mixed.cover(0, 1),
 
     prepare(g) {
       g.story = Mixed.another('detective_last_case', CASES);
@@ -104,7 +136,7 @@
       const lost = this.lost().length;
       this.panel(`<h2>${g.story.title}</h2><div class="suspects" id="suspects">${g.suspects.map((s, i) => `<button type="button" class="suspect" data-suspect="${i}" onclick="Detective.cross(${i})">${portrait(s, s.traits)}<b>${s.name}</b></button>`).join('')}</div>`,
         `<p class="mixed-help">Сверь приметы с уликами и нажимай на тех, кто не подходит. Последний — виновник.</p>
-        <ol class="clues">${g.topics.map((t, z) => this.clear(z) ? `<li><span aria-hidden="true">${TRAITS[z].icon}</span>${this.clueText(z)}</li>` : `<li class="smudged"><span aria-hidden="true">💧</span>Улика смазана · ${t.name}</li>`).join('')}</ol>
+        <ol class="clues">${g.topics.map((t, z) => this.clear(z) ? `<li><span aria-hidden="true">${symbol(z)}</span>${this.clueText(z)}</li>` : `<li class="smudged"><span aria-hidden="true">💧</span>Улика смазана · ${t.name}</li>`).join('')}</ol>
         <div class="stuck"><p class="mixed-status" id="mixed-status" role="status" aria-live="polite"></p>
         <div class="mixed-actions"><button class="btn-primary" id="detective-accuse" onclick="Detective.accuse()"></button>${lost ? `<button class="btn-ghost" id="detective-restore" onclick="Detective.rescue()">Восстановить ${clues(CLUES - this.clearCount())}</button>` : ''}</div></div>`);
       this.refresh();
@@ -158,7 +190,7 @@
       this.panel(`<h2>🎉 Дело раскрыто!</h2><div class="culprit">${portrait(s, s.traits)}<div><b>${s.name}</b><p>${g.story.title}</p><p>${g.story.end}</p></div></div>`,
         `<p class="mixed-help">${g.accusations === 1 ? 'Виновник найден с первой попытки.' : `Обвинений понадобилось: ${g.accusations}.`} ${this.firstText()}</p>
         ${this.actions('🔍 Новое дело', 'Detective.start()')}
-        ${this.rows((z, gaps, back) => [TRAITS[z].icon, gaps ? 'улика осталась смазанной' : back ? 'улика восстановлена' : 'улика ясная с первого раза'])}`);
+        ${this.rows((z, gaps, back) => [symbol(z), gaps ? 'улика осталась смазанной' : back ? 'улика восстановлена' : 'улика ясная с первого раза'])}`);
       this.focusNext();
     },
   });

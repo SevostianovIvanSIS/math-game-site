@@ -35,7 +35,8 @@
     document.getElementById('puzzle-defs')?.remove();
     const holder = document.createElement('div');
     holder.id = 'puzzle-defs';
-    holder.innerHTML = `<svg width="0" height="0" aria-hidden="true"><defs><g id="pz-picture">${picture.svg}</g>${
+    holder.innerHTML = `<svg width="0" height="0" aria-hidden="true"><defs><g id="pz-picture">${picture.svg}
+      <image href="css/art/${picture.id}.webp" width="400" height="300"/></g>${
       Array.from({length: TOTAL}, (_, i) => `<clipPath id="pz-clip-${i}"><path d="${piecePath(i)}"/></clipPath>`).join('')}</defs></svg>`;
     document.body.appendChild(holder);
   }
@@ -49,7 +50,7 @@
     selected: null, justPlaced: null, piecePath,
     // Часть картинки — две соседние детали.
     zoneOf: i => Math.floor(i / COLS) * 2 + Math.floor((i % COLS) / 2),
-    art: () => `<svg viewBox="-14 -14 228 228">${[['#9c86dd', 0], ['#f0b86c', 1], ['#6cbfa6', 4], ['none', 5]].map(([fill, i]) => `<path d="${piecePath(i)}" fill="${fill}" stroke="${fill === 'none' ? '#a294c9' : '#fff'}" stroke-width="5" ${fill === 'none' ? 'stroke-dasharray="12 9"' : ''}/>`).join('')}</svg>`,
+    art: () => Mixed.cover(0, 0),
 
     prepare(g) {
       this.selected = null; this.justPlaced = null;
@@ -73,6 +74,10 @@
 
     boardSvg() {
       const placed = this.game.pieces.filter(p => p.status === 'placed');
+      // На готовой иллюстрации убираем швы и сглаженные края вырезов.
+      if (placed.length === TOTAL) {
+        return `<svg viewBox="0 0 400 300" role="img" aria-label="${this.game.picture.name}"><use href="#pz-picture"/></svg>`;
+      }
       // Пустые места снизу: выступы соседних деталей ложатся поверх них.
       return `<svg viewBox="0 0 400 300" aria-hidden="true">${
         this.game.pieces.filter(p => p.status !== 'placed').map(p => `<path class="pz-hole" d="${piecePath(p.i)}"/>`).join('')}${
