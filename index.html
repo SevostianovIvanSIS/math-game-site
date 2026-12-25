@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Игры знаний — математика и русский</title>
-    <link rel="stylesheet" href="css/style.css?v=20261110-picnic">
+    <link rel="stylesheet" href="css/style.css?v=20261225-games">
 </head>
 <body>
     <header>
@@ -25,6 +25,7 @@
         <div class="learning-toolbar"><label for="grade-select">Уровень заданий</label><select id="grade-select" onchange="App.setGrade(this.value)"><option value="1">1 класс</option><option value="2">2 класс</option><option value="3">3 класс</option><option value="4">4 класс</option><option value="5" selected>5 класс</option></select><span>Включая повторение предыдущих классов · для 1 класса — счёт и чтение</span></div>
         <section id="peterson-garden" class="curriculum" hidden aria-label="Сад открытий: математика Петерсон"></section>
         <section id="learning-progress" class="learning-progress" aria-live="polite"></section>
+        <section id="mixed-home" class="mixed-home" aria-label="Большая проверка: выбор игры"></section>
         <div class="section-heading"><h2><span>01</span> Выбери приключение</h2><span>Учись спокойно или проверь скорость</span></div>
         <div id="mode-switch" class="mode-switch"></div>
         <div class="section-heading topics-heading"><h2><span>02</span> Выбери тему</h2><span id="topics-progress"></span></div>
@@ -69,17 +70,23 @@
 
     <!-- Общие библиотеки: обычные скрипты, доступные инлайновым onclick
          ("Engine", "DB", "Round", "App" — глобальные) -->
-    <script src="js/modes.js"></script>
+    <script src="js/modes.js?v=20261225-games"></script>
     <script src="js/engine.js"></script>
     <script src="js/db.js?v=20260921"></script>
     <script src="js/spider-battle.js?v=20260916-2"></script>
     <script src="js/tower-game.js?v=20260922"></script>
-    <script src="js/round.js?v=20261110-picnic"></script>
+    <script src="js/round.js?v=20261225-games"></script>
     <script src="js/learning-bank.js?v=20261209-fraction-order"></script>
     <script src="js/learning.js"></script>
     <script src="js/peterson-bank.js?v=20261110-picnic"></script>
     <script src="js/peterson.js?v=20261110-picnic"></script>
     <script src="js/garden-games.js?v=20261110-picnic"></script>
-    <script type="module" src="js/app.js?v=20261110-picnic"></script>
+    <script src="js/mixed.js?v=20261225-games"></script>
+    <script src="js/puzzle-pictures.js?v=20261225-games"></script>
+    <script src="js/puzzle.js?v=20261225-games"></script>
+    <script src="js/rocket.js?v=20261225-games"></script>
+    <script src="js/detective.js?v=20261225-games"></script>
+    <script src="js/escape.js?v=20261225-games"></script>
+    <script type="module" src="js/app.js?v=20261225-games"></script>
 </body>
 </html>

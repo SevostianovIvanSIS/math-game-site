@@ -11,6 +11,13 @@
 //   isOver()                   → boolean
 //   getState()                 → { won, headline, sub, stats, score, stars }
 //   stop()                                   — остановить анимацию
+//
+// Необязательное, для смешанного раунда (js/mixed.js):
+//   progressKey()                            — тема текущего вопроса для Learning
+//   questionLabel()                          — подпись темы над вопросом
+//   hints: false                             — без подсказок и правил
+//   retry: false                             — не повторять ту же задачу в раунде
+//   onComplete(round)                        — свой финал вместо getState и попапа
 
 const MODES = [
   {id:'garden',name:'Сад знаний',icon:'🌷',desc:'Без таймера · подсказки · повтор ошибок',recordLabel:'Цветы'},

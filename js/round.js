@@ -26,14 +26,15 @@ const Round = {
 
   // ── Старт ─────────────────────────────────────────
 
-  start({ topicId, rounds = 15, next, onFinish = null, review = true }) {
+  start({ topicId, rounds = 15, next, onFinish = null, review = true, modeId = null }) {
     this.stop();
     this.onFinish = onFinish;
     this.independent = 0;
     this.topicId = topicId;
     this.rounds = rounds;
     this.next = next;
-    this.modeId = (window.App && App.currentMode) || window.DEFAULT_MODE;
+    // Пазл задаёт режим сам и не меняет выбранный ребёнком режим тем.
+    this.modeId = modeId || (window.App && App.currentMode) || window.DEFAULT_MODE;
     this.mode = window.GAME_MODES[this.modeId] || window.GAME_MODES.battle;
     this.limitMs = this.mode.limitMs ?? 10000;
     if(review && this.mode.manual && window.Learning && !LearningBank.topics.some(t=>t.id===topicId)) {
@@ -74,6 +75,11 @@ const Round = {
     if (this.mode && this.mode.stop) this.mode.stop();
   },
 
+  // Ключ прогресса: в смешанном раунде у каждого вопроса своя тема.
+  progressKey() {
+    return (this.mode.progressKey && this.mode.progressKey()) || this.topicId;
+  },
+
   // ── Рендер вопроса ────────────────────────────────
 
   renderQuestion() {
@@ -91,6 +97,8 @@ const Round = {
     this.current = q;
     this.pace = this.paceFor(q);
     this.limitMs = this.limitFor(q, this.pace);
+    const helpAllowed = this.mode.hints !== false;   // проверка без подсказок и правил
+    const label = this.mode.questionLabel ? this.mode.questionLabel() : '';
     const container = document.getElementById('game-content');
     const counter = this.mode.endless
       ? `${this.mode.icon} ${this.mode.counterLabel(this)}`
@@ -107,13 +115,13 @@ const Round = {
 
     container.innerHTML = `
       <div class="round-counter">${counter}</div>
-      ${q.lesson ? `<div class="lesson-eyebrow">${Peterson.stages[q.stage].icon} ${Peterson.stages[q.stage].name} · ${PetersonBank.lessons.find(l=>l.id===q.lesson).name}</div>` : ''}
+      ${label ? `<div class="lesson-eyebrow">${label}</div>` : q.lesson ? `<div class="lesson-eyebrow">${Peterson.stages[q.stage].icon} ${Peterson.stages[q.stage].name} · ${PetersonBank.lessons.find(l=>l.id===q.lesson).name}</div>` : ''}
       <div class="question">${q.question}</div>
       ${q.visual ? window.Peterson.visual(q.visual) : ''}
-      ${q.rule ? `<details class="lesson-rule inline-rule"><summary>📖 Вспомнить правило</summary><p>${q.rule}</p></details>` : ''}
+      ${q.rule && helpAllowed ? `<details class="lesson-rule inline-rule"><summary>📖 Вспомнить правило</summary><p>${q.rule}</p></details>` : ''}
       ${q.canvas ? `<div class="canvas-container"><canvas id="${q.canvas.id}" width="${q.canvas.w}" height="${q.canvas.h}"></canvas></div>` : ''}
       ${body}
-      ${this.mode.manual && q.hint ? '<button class="hint-btn" onclick="Round.showHint()">💡 Нужна подсказка</button><div id="hint-text" class="hint-text" hidden></div>' : ''}
+      ${this.mode.manual && helpAllowed && q.hint ? '<button class="hint-btn" onclick="Round.showHint()">💡 Нужна подсказка</button><div id="hint-text" class="hint-text" hidden></div>' : ''}
       <div class="answer-feedback" role="status" aria-live="polite">${this.paceHint()}</div>
     `;
 
@@ -280,8 +288,8 @@ const Round = {
     if (isCorrect) this.correct++; else this.wrong++;
     if(isCorrect && !this.assisted && this.index<this.baseRounds)this.independent++;
     Engine.addAnswer(isCorrect);
-    if(window.Learning) Learning.record(this.topicId,this.current,isCorrect,this.assisted);
-    if(this.mode.manual && (!isCorrect || this.assisted) && !this.retried.has(this.current.id)) {
+    if(window.Learning) Learning.record(this.progressKey(),this.current,isCorrect,this.assisted);
+    if(this.mode.manual && this.mode.retry !== false && (!isCorrect || this.assisted) && !this.retried.has(this.current.id)) {
       this.retried.add(this.current.id); this.retries.push({...this.current}); this.rounds++;
     }
 
@@ -325,7 +333,7 @@ const Round = {
       if(this.mode.isOver()) this.finish();
       else { this.index++;this.renderQuestion(); }
     };
-    const autoAdvance = isCorrect && this.topicId.startsWith('ru_');
+    const autoAdvance = isCorrect && this.progressKey().startsWith('ru_');
     if(!autoAdvance && (this.mode.manual || this.current.explanation)) {
       const box=document.createElement('div'); box.className='explanation';
       const explanation=document.createElement('p');
@@ -364,6 +372,8 @@ const Round = {
     this.locked = true;
     if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
     this.renderTimeBar(0);
+    // Режим со своим финалом (сборка пазла) сам показывает итог и пишет рекорд.
+    if (this.mode.onComplete) { this.mode.onComplete(this); return; }
 
     const state = this.mode.getState(this);
     const isRecord = Engine.saveRecord(this.topicId, this.modeId, state.score);
